@@ -530,9 +530,45 @@
           특히, 저는 LGB 공동체의 일원으로써, 사회적 시선 속에서 정체성을 숨기거나 자신을 온전히 드러내지 못해 겪는 고립감, 그리고 성소수자로서 살아가며 겪게 되는 현실적인 고민과 고충들에 깊게 공감하고 있습니다.`
     };
 
+    const QUOTA_LIMIT = 25;
     const keys = ["A", "B", "C"];
-    const assignedScenario = keys[Math.floor(Math.random() * keys.length)];
+    let assignedScenario = keys[Math.floor(Math.random() * keys.length)];
+    let surveyClosed = false;
     document.getElementById("scenarioText").innerHTML = scenarios[assignedScenario];
+
+    function showClosedScreen() {
+      surveyClosed = true;
+      document.querySelectorAll(".step").forEach(el => el.classList.remove("active"));
+      const done = document.getElementById("stepDone");
+      done.classList.add("active");
+      done.innerHTML = `
+        <span class="badge" style="background:#fef2f2; color:#dc2626;">모집 마감</span>
+        <h2>설문 참여가 마감되었습니다.</h2>
+        <p>모든 시나리오의 목표 참여 인원(각 ${QUOTA_LIMIT}명, 총 ${QUOTA_LIMIT * 3}명)이 충족되어 본 설문이 마감되었습니다.</p>
+        <p class="muted">소중한 관심을 가져주셔서 진심으로 감사합니다.</p>
+      `;
+    }
+
+    async function refreshScenarioQuota() {
+      if (!GOOGLE_SCRIPT_URL) return;
+      try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, { method: "GET" });
+        const data = await res.json();
+        if (data && data.status === "ok" && data.counts) {
+          const available = keys.filter(k => (data.counts[k] || 0) < (data.limit || QUOTA_LIMIT));
+          if (available.length === 0 || data.closed) {
+            showClosedScreen();
+            return;
+          }
+          if (!available.includes(assignedScenario)) {
+            assignedScenario = available[Math.floor(Math.random() * available.length)];
+            document.getElementById("scenarioText").innerHTML = scenarios[assignedScenario];
+          }
+        }
+      } catch (err) {
+        // Code.gs 미업데이트 또는 네트워크 오류 시 기본 무선할당 유지
+      }
+    }
 
     // 조작점검 1~10점 생성
     const manipWrap = document.getElementById("manipScale");
@@ -623,7 +659,7 @@
       return el ? el.value : null;
     }
 
-    function nextStep(n) {
+    async function nextStep(n) {
       if (n === 1) {
         const c = getRadio("consent");
         if (!c) { document.getElementById("err1").style.display = "block"; return; }
@@ -672,6 +708,8 @@
           `;
           return;
         }
+        await refreshScenarioQuota();
+        if (surveyClosed) return;
       }
       if (n === 4) {
         if (!getRadio("check_content") || !getRadio("manip_check")) {
@@ -696,6 +734,9 @@
     }
 
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbylB6EmyO0vH9l_1-SAUV3kj4E3D2W5nWuJkqX5AAzSkQfx3pfEQDiPlfmqte4p8L76/exec";
+
+    // 페이지 접속 시 A/B/C 각 25명 마감 여부 조회
+    refreshScenarioQuota();
 
     function sendScreenedOutRecord(reason, info) {
       if (!GOOGLE_SCRIPT_URL) return;
