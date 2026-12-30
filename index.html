@@ -517,7 +517,7 @@
         <strong>설문에 끝까지 참여해 주셔서 진심으로 감사합니다.</strong><br>
         사례품(상품) 발송을 위해 아래에 휴대전화 번호를 입력해 주세요. (수집된 번호는 상품 발송 목적 외에 사용되지 않으며 발송 후 즉시 파기됩니다.)
         <div style="margin-top: 12px;">
-          <input type="tel" id="phone" placeholder="예: 010-1234-5678" style="width: 100%; max-width: 280px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem;" />
+          <input type="tel" id="phone" placeholder="예: 010-1234-5678" maxlength="13" oninput="this.value = formatPhone(this.value)" style="width: 100%; max-width: 280px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem;" />
         </div>
       </div>
       <div class="btn-row">
@@ -817,6 +817,14 @@
       }).catch(() => {});
     }
 
+    function formatPhone(raw) {
+      const digits = String(raw || "").replace(/\D/g, "").slice(0, 11);
+      if (digits.length <= 3) return digits;
+      if (digits.length <= 7) return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+      if (digits.length === 10) return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
+      return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
+    }
+
     let finalRecord = null;
     let isSubmitting = false;
     async function submitSurvey() {
@@ -849,7 +857,7 @@
         counseling_exp: getRadio("counseling_exp"),
         check_content: getRadio("check_content"),
         manip_check: getRadio("manip_check"),
-        phone: document.getElementById("phone").value.trim()
+        phone: formatPhone(document.getElementById("phone").value.trim())
       };
       for (let i = 1; i <= 12; i++) finalRecord[`out_${i}`] = getRadio(`out_${i}`);
       for (let i = 1; i <= 8; i++) finalRecord[`disc_${i}`] = getRadio(`disc_${i}`);
