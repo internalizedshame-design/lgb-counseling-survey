@@ -490,6 +490,29 @@
         <tbody></tbody>
       </table>
       <div class="error-msg" id="err7">모든 문항에 응답해 주세요.</div>
+      <div style="margin-top: 28px; padding-top: 20px; border-top: 2px solid var(--border);">
+        <h2 style="margin-bottom: 8px;">6. 시나리오 평가 문항</h2>
+        <p class="muted" style="margin-bottom: 12px;">앞서 읽으신 상담 상황 및 상담자 소개문에 대해 1점(매우 그렇지 않다) ~ 5점(매우 그렇다)으로 평가해 주십시오.</p>
+        <table class="scale-table" id="evalTable">
+          <thead>
+            <tr>
+              <th class="item-col">문항 내용</th>
+              <th>1<br><span class="muted">매우<br>그렇지 않다</span></th>
+              <th>2<br><span class="muted">그렇지<br>않다</span></th>
+              <th>3<br><span class="muted">보통<br>이다</span></th>
+              <th>4<br><span class="muted">그렇다</span></th>
+              <th>5<br><span class="muted">매우<br>그렇다</span></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div class="error-msg" id="errEval">시나리오 평가 문항(1~4번)에 모두 응답해 주세요.</div>
+        <div class="q-block" style="border-bottom: none; padding-top: 18px;">
+          <div class="q-title">자유응답 <span class="muted">(선택 사항)</span></div>
+          <p style="font-size: 0.93rem; margin-bottom: 8px;">설문에 참여하시면서 상담 상황, 상담자 소개문 또는 설문 문항 중 어색하거나 이해하기 어려웠던 부분, 기타 개선이 필요하다고 느끼신 부분이 있다면 자유롭게 작성해 주시기 바랍니다.</p>
+          <textarea id="eval_feedback" rows="4" placeholder="자유롭게 의견을 남겨주세요. (미작성 가능)" style="width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.94rem; font-family: inherit; resize: vertical;"></textarea>
+        </div>
+      </div>
       <div class="consent-box" style="margin-top: 24px;">
         <strong>설문에 끝까지 참여해 주셔서 진심으로 감사합니다.</strong><br>
         사례품(상품) 발송을 위해 아래에 휴대전화 번호를 입력해 주세요. (수집된 번호는 상품 발송 목적 외에 사용되지 않으며 발송 후 즉시 파기됩니다.)
@@ -642,6 +665,19 @@
       rejTbody.innerHTML += `<tr><td class="item-col">${label}</td>${cells}</tr>`;
     });
 
+    // 시나리오 평가 문항 4문항
+    const evalItems = [
+      "① 제시된 상담 상황을 나의 상황이라고 상상하기 쉬웠다.",
+      "② 상담자 소개문은 실제 상담센터 홈페이지에서 접할 수 있는 내용처럼 느껴졌다.",
+      "③ 상담자 소개문의 문장과 표현이 자연스러웠다.",
+      "④ 상담자 소개문의 내용을 이해하는 데 어려움이 없었다."
+    ];
+    const evalTbody = document.querySelector("#evalTable tbody");
+    evalItems.forEach((label, idx) => {
+      const cells = [1,2,3,4,5].map(v => `<td><input type="radio" name="eval_${idx+1}" value="${v}" /></td>`).join("");
+      evalTbody.innerHTML += `<tr><td class="item-col">${label}</td>${cells}</tr>`;
+    });
+
     let currentStep = 1;
     const totalSteps = 7;
 
@@ -789,6 +825,10 @@
         if (!getRadio(`rej_${i}`)) { document.getElementById("err7").style.display = "block"; return; }
       }
       document.getElementById("err7").style.display = "none";
+      for (let i = 1; i <= 4; i++) {
+        if (!getRadio(`eval_${i}`)) { document.getElementById("errEval").style.display = "block"; return; }
+      }
+      document.getElementById("errEval").style.display = "none";
 
       isSubmitting = true;
       const submitBtn = document.getElementById("submitBtn");
@@ -814,6 +854,8 @@
       for (let i = 1; i <= 12; i++) finalRecord[`out_${i}`] = getRadio(`out_${i}`);
       for (let i = 1; i <= 8; i++) finalRecord[`disc_${i}`] = getRadio(`disc_${i}`);
       for (let i = 1; i <= 15; i++) finalRecord[`rej_${i}`] = getRadio(`rej_${i}`);
+      for (let i = 1; i <= 4; i++) finalRecord[`eval_${i}`] = getRadio(`eval_${i}`);
+      finalRecord.eval_feedback = document.getElementById("eval_feedback").value.trim();
 
       let sheetStatus = "미연동 (CSV 다운로드 가능)";
       if (GOOGLE_SCRIPT_URL) {
@@ -855,6 +897,9 @@
       for (let i = 1; i <= 12; i++) setRadio(`out_${i}`, "4");
       for (let i = 1; i <= 8; i++) setRadio(`disc_${i}`, "3");
       for (let i = 1; i <= 15; i++) setRadio(`rej_${i}`, "3");
+      for (let i = 1; i <= 4; i++) setRadio(`eval_${i}`, "4");
+      const fbEl = document.getElementById("eval_feedback");
+      if (fbEl) fbEl.value = "테스트 자유응답 의견입니다.";
       const phoneEl = document.getElementById("phone");
       if (phoneEl) phoneEl.value = "010-0000-0000";
       alert("테스트용 응답이 자동으로 채워졌습니다. '다음' 및 '설문 제출'을 눌러 테스트해 보세요.");
