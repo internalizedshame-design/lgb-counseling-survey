@@ -770,10 +770,44 @@
         if (surveyClosed) return;
       }
       if (n === 4) {
-        if (!getRadio("check_content") || !getRadio("manip_check")) {
+        const checkVal = getRadio("check_content");
+        const manipVal = getRadio("manip_check");
+        if (!checkVal || !manipVal) {
           document.getElementById("err4").style.display = "block"; return;
         }
         document.getElementById("err4").style.display = "none";
+
+        const correctMap = { A: "1", B: "2", C: "3" };
+        if (checkVal !== correctMap[assignedScenario]) {
+          if (GOOGLE_SCRIPT_URL) {
+            const failRecord = {
+              timestamp: new Date().toISOString(),
+              assigned_scenario: `불성실탈락(${assignedScenario}_선택${checkVal})`,
+              gender: getRadio("gender"),
+              age: document.getElementById("age").value,
+              region: document.getElementById("region").value,
+              orientation: getRadio("orientation"),
+              counseling_exp: getRadio("counseling_exp"),
+              check_content: checkVal,
+              manip_check: manipVal
+            };
+            fetch(GOOGLE_SCRIPT_URL, {
+              method: "POST",
+              mode: "no-cors",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(failRecord)
+            }).catch(() => {});
+          }
+          document.querySelectorAll(".step").forEach(el => el.classList.remove("active"));
+          document.getElementById("stepDone").classList.add("active");
+          document.getElementById("stepDone").innerHTML = `
+            <span class="badge" style="background:#fef2f2; color:#dc2626;">설문 종료</span>
+            <h2>참여해 주셔서 감사합니다.</h2>
+            <p>응답해 주신 내용확인 문항이 앞서 제시된 상담자 소개문과 일치하지 않아 본 설문이 종료되었습니다.</p>
+            <p class="muted">소중한 시간을 내어 참여해 주셔서 감사합니다.</p>
+          `;
+          return;
+        }
       }
       if (n === 5) {
         for (let i = 1; i <= 12; i++) {
