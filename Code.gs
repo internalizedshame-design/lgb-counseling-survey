@@ -80,6 +80,16 @@ function doPost(e) {
       }
     }
 
+    var rawPhone = data.phone !== undefined ? String(data.phone).trim() : "";
+    var phoneDigits = rawPhone.replace(/\D/g, "");
+    if (phoneDigits.length === 11) {
+      data.phone = phoneDigits.slice(0, 3) + "-" + phoneDigits.slice(3, 7) + "-" + phoneDigits.slice(7);
+    } else if (phoneDigits.length === 10) {
+      data.phone = phoneDigits.slice(0, 3) + "-" + phoneDigits.slice(3, 6) + "-" + phoneDigits.slice(6);
+    } else if (phoneDigits.length > 0 && phoneDigits.charAt(0) === "0" && rawPhone.indexOf("-") === -1) {
+      data.phone = "'" + rawPhone;
+    }
+
     var row = keys.map(function(k) {
       return data[k] !== undefined ? data[k] : "";
     });
